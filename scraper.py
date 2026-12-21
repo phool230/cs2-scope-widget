@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 
@@ -18,7 +19,7 @@ DEFAULT_STATS = {
     "utility_dmg": "146.9",
     "open_kills": "10%",
     "flash_sec": "2.65",
-    "updated_at": ""
+    "updated_at": "",
 }
 
 
@@ -43,35 +44,78 @@ def main():
     stats = load_existing()
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
+        )
         context = browser.new_context(
-            viewport={"width": 1440, "height": 900},
+            viewport={"width": 1440, "height": 1400},
+            locale="en-US",
             user_agent=(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                 "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/128.0.0.0 Safari/537.36"
+                "Chrome/131.0.0.0 Safari/537.36"
             ),
         )
+        context.add_init_script(
+            "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"
+        )
         page = context.new_page()
-        page.goto(URL, wait_until="domcontentloaded", timeout=60000)
 
-        # Esperar a que carguen las tarjetas dinámicas de Scope.gg
-        page.wait_for_selector("text=HLTV Rating", timeout=35000)
-        page.wait_for_timeout(3000)
+        resp = page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+        print("HTTP status:", resp.status if resp else "sin respuesta")
 
-        body_text = page.inner_text("body")
+        found = False
+        body_text = ""
+        for _ in range(15):
+            page.wait_for_timeout(2000)
+            body_text = page.inner_text("body")
+            if "Winrate" in body_text or "HLTV Rating" in body_text:
+                found = True
+                break
+
+        title = page.title()
+        current_url = page.url
         browser.close()
 
-    stats["winrate"] = extract(r"(\d+(?:\.\d+)?)%\s*(?:[\d.]+%?\s*)?Winrate", body_text, stats["winrate"], "%")
-    stats["kd"] = extract(r"(\d+\.\d+)\s*(?:\d+\.\d+\s*)?K/D", body_text, stats["kd"])
-    stats["hltv"] = extract(r"HLTV Rating[^\n]*\n\s*(\d+\.\d+)", body_text, stats["hltv"])
-    stats["hs"] = extract(r"Headshots\s*\[%\]\s*(\d+(?:\.\d+)?)", body_text, stats["hs"], "%")
-    stats["accuracy"] = extract(r"Accuracy\s*\[%\]\s*(\d+(?:\.\d+)?)", body_text, stats["accuracy"], "%")
-    stats["utility_dmg"] = extract(r"Utility damage\s*(\d+(?:\.\d+)?)", body_text, stats["utility_dmg"])
-    stats["open_kills"] = extract(r"Open kills\s*\[%\]\s*(\d+(?:\.\d+)?)", body_text, stats["open_kills"], "%")
-    stats["flash_sec"] = extract(r"Flash duration\s*\[Sec\]\s*(\d+(?:\.\d+)?)", body_text, stats["flash_sec"])
+    print("Titulo:", title)
+    print("URL final:", current_url)
 
-    # Detecta Rating Premier si aparece (ej: 14,820 o 14 820)
+    if not found:
+        print("--- CONTENIDO DETECTADO ---")
+        print(body_text[:600])
+        sys.exit(1)
+
+    stats["winrate"] = extract(
+        r"(\d+(?:\.\d+)?)%[^\nA-Za-z]*\n?\s*(?:[\d.]+%?\s*)?Winrate",
+        body_text,
+        stats["winrate"],
+        "%",
+    )
+    stats["kd"] = extract(
+        r"(\d+\.\d+)[^\nA-Za-z]*\n?\s*(?:\d+\.\d+\s*)?K/D",
+        body_text,
+        stats["kd"],
+    )
+    stats["hltv"] = extract(
+        r"HLTV Rating[^\n]*\n\s*(\d+\.\d+)", body_text, stats["hltv"]
+    )
+    stats["hs"] = extract(
+        r"Headshots\s*\[%\]\s*(\d+(?:\.\d+)?)", body_text, stats["hs"], "%"
+    )
+    stats["accuracy"] = extract(
+        r"Accuracy\s*\[%\]\s*(\d+(?:\.\d+)?)", body_text, stats["accuracy"], "%"
+    )
+    stats["utility_dmg"] = extract(
+        r"Utility damage\s*(\d+(?:\.\d+)?)", body_text, stats["utility_dmg"]
+    )
+    stats["open_kills"] = extract(
+        r"Open kills\s*\[%\]\s*(\d+(?:\.\d+)?)", body_text, stats["open_kills"], "%"
+    )
+    stats["flash_sec"] = extract(
+        r"Flash duration\s*\[Sec\]\s*(\d+(?:\.\d+)?)", body_text, stats["flash_sec"]
+    )
+
     premier = re.search(r"(?:Premier|Zero[^\n]*\n)\s*(\d{1,2}[,\s]\d{3})", body_text)
     if premier:
         stats["premier_rating"] = premier.group(1).replace(" ", ",")
@@ -80,6 +124,8 @@ def main():
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(stats, f, ensure_ascii=False, indent=2)
+
+    print("Stats guardados:", json.dumps(stats, ensure_ascii=False))
 
 
 if __name__ == "__main__":
