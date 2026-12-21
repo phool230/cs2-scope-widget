@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS2 Scope Widget</title>
+  <style>
+    :root {
+      --bg: #0e1118;
+      --card: #161b26;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f5f8;
+      --muted: #8b95a7;
+      --accent: #f5b942;
+      --accent-soft: rgba(245, 185, 66, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .widget {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(160deg, #171c28 0%, #10141d 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .banner {
+      background: linear-gradient(90deg, var(--accent-soft), rgba(22, 27, 38, 0.2));
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .premier-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bars-icon {
+      color: var(--accent);
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: -2px;
+      font-style: italic;
+    }
+
+    .rating-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      font-style: italic;
+    }
+
+    .mode-tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .mode-tag strong {
+      display: block;
+      color: var(--text);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .content { padding: 14px 16px; }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .player {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .stat-value.highlight { color: var(--accent); }
+
+    .bar-group { margin-bottom: 9px; }
+
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    .bar-head span:last-child {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .track {
+      height: 6px;
+      background: #232a3b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #ffd87a);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .mini-row b { color: var(--text); }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #111;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="banner">
+      <div class="premier-badge">
+        <span class="bars-icon">//</span>
+        <span class="rating-val" id="premier">---</span>
+      </div>
+      <div class="mode-tag">
+        CS2 • SCOPE.GG
+        <strong>COMPETITIVE</strong>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="header">
+        <div class="player" id="player">†么 Zero 么†</div>
+        <div class="subtitle">Últimas 15</div>
+      </div>
+
+      <div class="grid">
+        <div class="stat">
+          <div class="stat-label">HLTV Rating 2.1</div>
+          <div class="stat-value highlight" id="hltv">1.45</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">K/D Ratio</div>
+          <div class="stat-value" id="kd">1.58</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Winrate</div>
+          <div class="stat-value" id="winrate">60.0%</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Headshots</div>
+          <div class="stat-value" id="hs">22.99%</div>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-head">
+          <span>PRECISIÓN (ACCURACY)</span>
+          <span id="acc-txt">37.26%</span>
+        </div>
+        <div class="track"><div class="fill" id="acc-bar" style="width: 37%"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-head">
+          <span>DAÑO DE UTILIDAD (UD)</span>
+          <span id="ud-txt">146.9</span>
+        </div>
+        <div class="track"><div class="fill" id="ud-bar" style="width: 58%"></div></div>
+      </div>
+
+      <div class="mini-row">
+        <span>Open Kills: <b id="open">10%</b></span>
+        <span>Flash: <b id="flash">2.65s</b></span>
+      </div>
+
+      <div class="footer">
+        <span id="updated">Sincronizando...</span>
+        <a class="btn" href="https://app.scope.gg/progress/1536725112" target="_blank" rel="noopener">Abrir Scope.gg ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function applyPremierColor(ratingStr) {
+      const n = parseInt(String(ratingStr).replace(/[^\d]/g, ""), 10);
+      if (isNaN(n)) return;
+      let color = "#b0c3d9";
+      if (n >= 30000) color = "#ffd700";
+      else if (n >= 25000) color = "#eb4b4b";
+      else if (n >= 20000) color = "#d32ce6";
+      else if (n >= 15000) color = "#8847ff";
+      else if (n >= 10000) color = "#4b69ff";
+      else if (n >= 5000) color = "#5e98d9";
+      document.documentElement.style.setProperty("--accent", color);
+      document.documentElement.style.setProperty("--accent-soft", color + "28");
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch("./stats.json?t=" + Date.now());
+        if (!res.ok) throw new Error("Sin stats.json aún");
+        const d = await res.json();
+
+        document.getElementById("player").textContent = d.player || "†么 Zero 么†";
+        document.getElementById("premier").textContent = d.premier_rating || "---";
+        document.getElementById("hltv").textContent = d.hltv;
+        document.getElementById("kd").textContent = d.kd;
+        document.getElementById("winrate").textContent = d.winrate;
+        document.getElementById("hs").textContent = d.hs;
+        document.getElementById("acc-txt").textContent = d.accuracy;
+        document.getElementById("ud-txt").textContent = d.utility_dmg;
+        document.getElementById("open").textContent = d.open_kills;
+        document.getElementById("flash").textContent = d.flash_sec + "s";
+        document.getElementById("updated").textContent = d.updated_at ? "Act: " + d.updated_at : "En línea";
+
+        const accNum = Math.min(100, parseFloat(d.accuracy) || 0);
+        const udNum = Math.min(100, ((parseFloat(d.utility_dmg) || 0) / 250) * 100);
+        document.getElementById("acc-bar").style.width = accNum + "%";
+        document.getElementById("ud-bar").style.width = udNum + "%";
+
+        applyPremierColor(d.premier_rating);
+      } catch (e) {
+        document.getElementById("updated").textContent = "Esperando 1ra sincronización";
+      }
+    }
+
+    loadStats();
+    setInterval(loadStats, 300000);
+  </script>
+</body>
+</html>
